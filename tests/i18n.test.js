@@ -206,7 +206,7 @@ test('the section label and the panel copy follow the active locale', async () =
   assert.equal(section.registration.label(), 'Compaction policy', 'English is the default')
 
   const englishStrings = collectStrings(section.Component(captured.resolved))
-  assert.ok(englishStrings.includes('Compaction policy') === false, 'the panel itself does not repeat the section label')
+  assert.ok(englishStrings.includes('Compaction policy'), 'the panel shows the section label as its title')
   assert.ok(englishStrings.includes('Trigger ratio'))
   assert.ok(englishStrings.includes('Output reserve (tokens)'))
   assert.ok(englishStrings.includes('On'))
