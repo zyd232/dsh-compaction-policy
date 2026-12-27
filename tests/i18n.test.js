@@ -92,7 +92,7 @@ function makeCtx({ withForms = true, writable = true } = {}) {
     },
     slots: {
       inject(name, register) {
-        assert.equal(name, 'settings.section')
+        assert.ok(name === 'settings.section' || name === 'plugins.bundle.settings', `unexpected slot ${name}`)
         register()
       },
       register(registration, Component) {
@@ -212,8 +212,8 @@ test('the section label and the panel copy follow the active locale', async () =
   assert.ok(englishStrings.includes('On'))
   assert.ok(englishStrings.includes('Restore default'))
   assert.ok(
-    englishStrings.some((s) => s.includes('fixed 65,536 tokens')),
-    'the explanation must be present in English',
+    englishStrings.some((s) => s.includes('32,768')),
+    'the 0.4+ trigger explanation must be present in English',
   )
 
   locale.setActive('zh')
@@ -223,7 +223,20 @@ test('the section label and the panel copy follow the active locale', async () =
   assert.ok(chineseStrings.includes('预留输出余量（token）'))
   assert.ok(chineseStrings.includes('已启用'))
   assert.ok(chineseStrings.includes('恢复默认'))
-  assert.ok(chineseStrings.some((s) => s.includes('固定值 65536')))
+  assert.ok(chineseStrings.some((s) => s.includes('32768')))
+})
+
+test('the bundle settings entry is registered for the Plugins page Settings tab', () => {
+  const { ctx, captured } = makeCtx()
+  module.apply(ctx)
+  const entry = captured.slots.find((s) => s.registration.name === 'plugins.bundle.settings')
+  assert.ok(entry, 'the plugins.bundle.settings slot must be registered')
+  assert.equal(entry.registration.id, 'compaction-policy')
+  assert.equal(entry.registration.locale, 'compaction-policy')
+  const other = entry.Component({ subject: { kind: 'bundle', pkg: { name: 'another-plugin' } } })
+  assert.equal(other, null, 'unrelated bundles render null')
+  const own = entry.Component({ subject: { kind: 'bundle', pkg: { name: 'dsh-compaction-policy' } } })
+  assert.ok(own, 'the own bundle renders the panel')
 })
 
 test('without the settings service the panel reports it instead of throwing', () => {

@@ -20,7 +20,12 @@ test('package.json declares the verified DSH build', () => {
   assert.match(verified, /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/, 'must look like a version')
 })
 
-test('every harness peer is open-ended and admits the verified build', () => {
+// The peer convention, shared with dsh-tool-drawer: every `@deepseek-ai/dsh-*` peer
+// carries one arm per verified DSH line — `>=` the line's first verified release —
+// each capped at the next line's start (`<x.y.z-0`) except the newest line, which
+// stays open so a future DSH release that doesn't touch the seams still loads.
+// All dsh peers carry the identical string.
+test('every harness peer is one arm per verified line, capped but for the newest, and admits the verified build', () => {
   const peers = Object.entries(pkg.peerDependencies ?? {}).filter(([name]) =>
     /^@deepseek-ai\/dsh(-|$)/.test(name),
   )
@@ -28,7 +33,13 @@ test('every harness peer is open-ended and admits the verified build', () => {
   const ranges = new Set(peers.map(([, range]) => range))
   assert.equal(ranges.size, 1, 'the harness peers must move together')
   for (const [name, range] of peers) {
-    assert.ok(!range.includes('<'), `${name} must not carry an upper bound (a capped range makes DSH skip the bundle)`)
+    const arms = range.split('||').map((part) => part.trim())
+    arms.forEach((arm, index) => {
+      assert.match(arm, /^>=[\d.]+(?:-[\w.]+)?(?: <[\d.]+-0)?$/, `${name} arm "${arm}" must be ">=first-verified" or ">=first-verified <next-line-0"`)
+      if (index < arms.length - 1) {
+        assert.ok(arm.includes(' <'), `${name} arm "${arm}" must be capped at the next line's start; only the newest line stays open`)
+      }
+    })
     assert.ok(
       semver.satisfies(verified, range, { includePrerelease: true }),
       `${name} (${range}) must admit the verified build ${verified}`,

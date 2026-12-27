@@ -35,23 +35,24 @@ test('the * wildcard matches every route, at either position', () => {
 })
 
 test('computeTriggerTokens reproduces the engine formula with our headroom', () => {
-  // 150k window, no output reservation: stock headroom 65536 gives 84464 (56.3%);
-  // ours gives the 0.8 cap because W - headroom is no longer the smaller term.
+  // Since DSH 0.4 the engine trigger is floor(min(W × ratio, W − headroom)) —
+  // the output cap is no longer deducted. 150k window, stock headroom 65536
+  // gives 84464 (56.3%); ours gives the 0.8 cap because W − headroom is no
+  // longer the smaller term.
   assert.equal(computeTriggerTokens({ contextWindow: 150000, headroomTokens: 65536 }), 84464)
   assert.equal(computeTriggerTokens({ contextWindow: 150000, headroomTokens: 24576 }), 120000)
   // 120k window: stock 54464 (45.4%) vs ours 95424 (79.5%).
   assert.equal(computeTriggerTokens({ contextWindow: 120000, headroomTokens: 65536 }), 54464)
   assert.equal(computeTriggerTokens({ contextWindow: 120000, headroomTokens: 24576 }), 95424)
-  // A non-zero output reservation still subtracts: 150000 - 32768 - 24576 = 92656
-  // is below the 0.8 cap, so the headroom term wins again — the same reason the
-  // local routes (which reserve nothing) are the ones that suffer.
+  // The output reservation no longer participates (0.4 engine change): even a
+  // 60k reservation leaves the trigger at the 0.8 cap, exactly like the engine.
   assert.equal(
     computeTriggerTokens({ contextWindow: 150000, reservedCompletionTokens: 32768, headroomTokens: 24576 }),
-    92656,
+    120000,
   )
   assert.equal(
     computeTriggerTokens({ contextWindow: 150000, reservedCompletionTokens: 60000, headroomTokens: 24576 }),
-    65424,
+    120000,
   )
   // Degenerate capacities produce no trigger (host keeps stock behaviour).
   assert.equal(computeTriggerTokens({ contextWindow: 8000, headroomTokens: 65536 }), undefined)

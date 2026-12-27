@@ -21,7 +21,7 @@ Probably yes if any of these sound familiar:
   steps, so it happens over and over.
 
 If you only ever use very large windows (e.g. 1M), the built-in behaviour is
-already near 80% and you most likely don't need this.
+already near 90% on DSH 0.4+ and you most likely don't need this.
 
 ## Why it happens
 
@@ -29,30 +29,31 @@ Before each step DSH checks how large the next request would be and compares it
 to this trigger:
 
 ```
-trigger = min(window × 0.8, window − output reserve − 65536)
+trigger = min(window × 0.9, window − 32768)                    (DSH 0.4+)
+trigger = min(window × 0.8, window − output reserve − 65536)  (0.2/0.3)
 ```
 
 - **window** — the model's context window as DSH knows it.
 - **output reserve** — how many tokens the request asks the provider to keep free
-  for the answer.
-- **65536** — a fixed safety margin DSH always sets aside.
+  for the answer. Only 0.2/0.3 deduct it; DSH 0.4 stopped subtracting it.
+- **32768 / 65536** — the safety margin DSH sets aside (0.4 default 32768 with
+  ratio 0.9; 0.2/0.3 used 65536 with ratio 0.8).
 
-The second half of that formula is the catch: it subtracts a *fixed* 65,536
-tokens regardless of how large the window is. Once the window is below about
-330,000, that fixed subtraction is the tighter of the two limits, so it becomes
-the real trigger:
+The subtraction term is the catch: once the window is below about 330,000 it is
+the tighter of the two limits, so it becomes the real trigger:
 
-| Context window | Where DSH actually triggers | Where 80% would be |
+| Context window | Where DSH 0.4+ actually triggers | Where 80% would be |
 |---|---|---|
-| 128k | ~62k (49%) | 102k |
-| 150k | ~84k (56%) | 120k |
-| 256k | ~190k (74%) | 205k |
-| 1M | ~678k (68%) | 800k |
+| 128k | ~98k (75%) | 102k |
+| 150k | ~117k (78%) | 120k |
+| 256k | ~229k (87.5%) | 205k |
+| 1M | ~944k (90%) | 800k |
 
-On very small windows (roughly up to 65k) the fixed margin swallows the whole
-window: DSH then refuses to configure proactive compaction at all and only reacts
+On very small windows (roughly up to 33k) the margin swallows the whole window:
+DSH then refuses to configure proactive compaction at all and only reacts
 *after* a request is rejected for being too long — which throws away far more
-history than a planned condensation would.
+history than a planned condensation would. (0.2/0.3 reached that point at
+roughly 65k.)
 
 ## Why editing a config file doesn't help
 
@@ -77,16 +78,18 @@ engine while DSH runs.
 
 ## Which DSH versions this works with
 
-| DSH version | Status |
-|---|---|
-| `0.3.0-rc.4` | **Verified** — the build this release was developed and tested against |
-| `0.2.0-rc.2` … `0.2.2-rc.5` | Previously verified — same seam, same behaviour |
-| later `0.2.x` / `0.3.x` | Expected to work: the peers are open-ended, and if an internal seam changes the plugin steps aside instead of breaking your session |
-| earlier than `0.2.0-rc.2` | Not supported — it wraps the per-agent-preset compaction engine, which only exists in the 0.2 line |
+Each row pairs a DSH version range — the arms `@deepseek-ai/dsh-*` peers and `engines.dsh` carry — with the plugin releases verified inside it. Older lines are capped at the next line's start (`<x.y.z-0`), so versions outside the verified lines are visibly excluded — npm/pnpm warns at install and DSH reports `incompatible-version` at startup. The newest line stays open, so a future DSH release that doesn't touch the seams still loads; a changed seam makes the plugin step aside instead of breaking your session. The machine-readable form is in `package.json`, with the tested build recorded in `dsh.verifiedWith`. If it does nothing on your build, nothing breaks — check that **Settings** lists **Compaction policy**, then open an issue with `dsh --version`.
 
-The machine-readable form of this is in `package.json`: open-ended `@deepseek-ai/*` peer ranges, with the tested build recorded in `dsh.verifiedWith`. If it does nothing on your build, nothing breaks — check that **Settings** lists **Compaction policy**, then open an issue with `dsh --version`.
+| DSH version range | Plugin version | Notes |
+|---|---|---|
+| `>=0.4.0-rc.1` | 0.2.0 – 0.2.1 | ✅ Verified |
+| `>=0.3.0-rc.1 <0.4.0-0` | 0.1.9 – 0.1.11 | ✅ Verified |
+| `>=0.2.2-rc.1 <0.3.0-0` | 0.1.6 – 0.1.8 | ✅ Verified |
+| `>=0.2.1-rc.2 <0.2.2-0` | 0.1.5 | ✅ Verified |
+| `>=0.2.0-rc.2 <0.2.1-0` | 0.1.0 – 0.1.4 | ✅ Verified |
+| `<0.2.0-rc.2` | — | ❌ Not supported (0.2 line only) |
 
-_Last verified: DSH `0.3.0-rc.4`, 2026-12-21 (previously `0.3.0-rc.1`, `0.2.2-rc.5`, `0.2.2-rc.3`, `0.2.2-rc.1` and `0.2.1-rc.3`)._
+_Last verified: DSH `0.4.0-rc.1` (previously `0.3.0-rc.4`, `0.3.0-rc.1`, `0.2.2-rc.5`, `0.2.2-rc.3`, `0.2.2-rc.1` and `0.2.1-rc.3`)._
 
 ## Install
 
@@ -110,7 +113,9 @@ dsh plugin --profile <your profile> remove dsh-compaction-policy
 ## Where the settings are
 
 Open **Settings** and look at the left sidebar: you will find a **Compaction
-policy** entry alongside the built-in sections. The panel follows DSH's language
+policy** entry alongside the built-in sections. The same panel also renders on the
+Plugins page: open the **dsh-compaction-policy** bundle and its **Settings** tab.
+The panel follows DSH's language
 (**Settings → General → Language**) and defaults to English; Chinese is included.
 
 Everything there is saved to DSH's normal settings document and applies
@@ -123,8 +128,8 @@ that removes your override.
 |---|---|---|
 | Enable | on | Turn the plugin off to get DSH's stock behaviour back. |
 | Routes | `*` | Which routes it governs: `provider` or `provider/model`, comma or space separated. `*` = every route. |
-| Trigger ratio | `0.8` | Condense once the context reaches this share of the window. `0.8` = 80%, DSH's own default. |
-| Output reserve (tokens) | `24576` | The margin kept free for the model's answer. DSH's own value is `65536`; this is the knob that fixes the early trigger. |
+| Trigger ratio | `0.8` | Condense once the context reaches this share of the window. `0.8` = 80%; DSH 0.4+'s own default is `0.9`. |
+| Output reserve (tokens) | `24576` | The margin kept free for the model's answer. DSH 0.4+'s own value is `32768` (0.2/0.3: `65536`); this is the knob that fixes the early trigger. |
 
 ## Choosing values
 
@@ -173,6 +178,10 @@ drop.
   than misbehave.
 - **Languages.** The panel and this document ship in English and Chinese and
   follow DSH's language setting; more languages are welcome as contributions.
-- **Compatibility.** The `@deepseek-ai/*` peer ranges are intentionally open-ended
-  (`>=0.2.0-rc.2`, one arm per verified line — now through `>=0.3.0-0` — and no upper bound), so a future harness release can never prevent
-  the plugin from installing or loading.
+- **Compatibility.** Every `@deepseek-ai/dsh-*` peer carries one arm per verified
+  line — `>=` the line's first verified release — each capped at the next line's start
+  (`<x.y.z-0`) except the newest line, which stays open
+  (`>=0.2.0-rc.2 <0.2.1-0 || … || >=0.3.0-rc.1 <0.4.0-0 || >=0.4.0-rc.1`). Older and
+  between-line versions are visibly excluded — npm/pnpm warns at install and DSH
+  reports `incompatible-version` at startup — while a future DSH release that doesn't
+  touch the seams still loads instead of being rejected outright.
