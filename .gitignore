@@ -11,6 +11,9 @@ node_modules/
 Thumbs.db
 desktop.ini
 
-# the lockfile is not shipped and this package has no runtime deps; keeping it out
-# avoids a file that looks like it matters to users and churns on every release
+# the lockfiles are not shipped and these packages have no runtime deps; keeping
+# them out avoids files that look like they matter to users and churn on every
+# release. CI installs with npm (publish.yml), so the pnpm lockfile is local-only
+# noise from `packageManager: pnpm` installs as well.
 package-lock.json
+pnpm-lock.yaml
