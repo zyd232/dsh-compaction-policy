@@ -89,7 +89,7 @@ Each row pairs a DSH version range — the arms `@deepseek-ai/dsh-*` peers and `
 | `>=0.2.0-rc.2 <0.2.1-0` | 0.1.0 – 0.1.4 | ✅ Verified |
 | `<0.2.0-rc.2` | — | ❌ Not supported (0.2 line only) |
 
-_Last verified: DSH `0.4.0-rc.1` (previously `0.3.0-rc.4`, `0.3.0-rc.1`, `0.2.2-rc.5`, `0.2.2-rc.3`, `0.2.2-rc.1` and `0.2.1-rc.3`)._
+_Last verified: DSH `0.4.0-rc.2` (previously `0.4.0-rc.1`, `0.3.0-rc.4`, `0.3.0-rc.1`, `0.2.2-rc.5`, `0.2.2-rc.3`, `0.2.2-rc.1` and `0.2.1-rc.3`)._
 
 ## Install
 

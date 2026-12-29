@@ -31,7 +31,7 @@
         "@deepseek-ai/dsh-client-ui-settings"
       ]
     },
-    "verifiedWith": "0.4.0-rc.1",
+    "verifiedWith": "0.4.0-rc.2",
     "compatibility": {
       "dsh": ">=0.2.0-rc.2",
       "dshReleases": {
@@ -43,7 +43,8 @@
         "0.2.2-rc.5": "compatible",
         "0.3.0-rc.1": "compatible",
         "0.3.0-rc.4": "compatible",
-        "0.4.0-rc.1": "compatible"
+        "0.4.0-rc.1": "compatible",
+        "0.4.0-rc.2": "compatible"
       }
     },
     "capabilities": [
